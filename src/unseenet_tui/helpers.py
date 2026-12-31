@@ -67,6 +67,7 @@ START_SITE = ("action", "start-site")    # ... and "Start your site", the same w
 CHATS = ("action", "chats")              # "Private chats" at the top: every chat, in a list (#39)
 CHATS_SHOWN = 3                          # unread chats under it; the rest behind Show all (#73)
 CONTACTS = ("action", "contacts")        # "Your contacts" at the top, beside the private items
+COUNCILS = ("action", "councils")        # "Councils" under the groups, with open hearings (#122)
 FOLDED = "folded:"                       # a feed's "View N more comments" row (#34)
 FEED_SHOWN = 1                           # comments under an entry before "View more", as the GUI
 COMMENT_PAGE = 20                        # ... and how many more each time

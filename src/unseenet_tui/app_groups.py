@@ -57,7 +57,7 @@ from unseenet.client.session import (MAX_SIG_LINES, SIG_SEPARATOR, GroupInfo, Me
 from unseenet.client.threads import CONTACT, FOR_YOU, TIMELINE   # the session's pseudo groups (#139)
 from unseenet.client.runtime import ClientRuntime
 from unseenet.client import events as ev
-from .helpers import REFRESH_SECONDS, REPO_URL, DOCS_URL, ACROSS, FEED_MARK, TIMELINE_MARK, START_FEED, START_SITE, CHATS, CHATS_SHOWN, CONTACTS, FOLDED, FEED_SHOWN, COMMENT_PAGE, OLDER, SHOWN_FIRST, newest_rows, CLIP_LINES, SITE_MARK, REPLY_MARK, MENTION_MARK, for_you_marks, for_you_news, sess_default_pow, group_name_problem, GROUP_KINDS, known_node_details, node_details, ICONS, _ONION, PIN_MARK, ICON_LEGEND, ORIGIN_MARK, NETWORK_NAMES, network_name, origin_text, edited_when, group_icons, is_personal_inbox, by_hierarchy, CSS  # noqa: F401
+from .helpers import REFRESH_SECONDS, REPO_URL, DOCS_URL, ACROSS, FEED_MARK, TIMELINE_MARK, START_FEED, START_SITE, CHATS, CHATS_SHOWN, CONTACTS, COUNCILS, FOLDED, FEED_SHOWN, COMMENT_PAGE, OLDER, SHOWN_FIRST, newest_rows, CLIP_LINES, SITE_MARK, REPLY_MARK, MENTION_MARK, for_you_marks, for_you_news, sess_default_pow, group_name_problem, GROUP_KINDS, known_node_details, node_details, ICONS, _ONION, PIN_MARK, ICON_LEGEND, ORIGIN_MARK, NETWORK_NAMES, network_name, origin_text, edited_when, group_icons, is_personal_inbox, by_hierarchy, CSS  # noqa: F401
 from .dialogs.base import Dialog, InputDialog, InfoDialog, ConfirmDialog, KeyListDialog  # noqa: F401
 from .dialogs.setup import UnlockDialog, ChangePassphraseDialog, OTHER_NODE, SetupDialog, BridgesDialog  # noqa: F401
 from .dialogs.compose import ComposeDialog, PageDialog, PreviewDialog, SignatureDialog, PinDialog, ReactDialog, reactions_text  # noqa: F401
@@ -301,6 +301,11 @@ class GroupsMixin:
             parent = heading(tree.root, top, top, items, branch.items,   # no ".*" any more (#35)
                              searching or top in was_open or top not in known)
             add_branch(parent, branch, own_done=bool(branch.items))
+        if not searching and getattr(self, "councils", None):    # the councils (#122)
+            n = self.open_hearings()
+            nodes[COUNCILS] = tree.root.add_leaf(
+                Text("⚖ Councils" + (f" ({n} open hearing{'s' if n != 1 else ''})" if n else ""),
+                     style="bold" if n else ""), data=COUNCILS)
         # Put the cursor back where it was (or on the current group); the tree computes
         # line numbers on its next refresh, so do it after that.
         select = nodes.get(keep) or nodes.get(self.current_group)
@@ -372,7 +377,13 @@ class GroupsMixin:
 
     @work(exclusive=True, group="fetch", exit_on_error=False)
     async def select_group(self, gid: str) -> None:
-        """Show a group: its threads, chat, feed or site, read from the cache then the node."""
+        """Show a group: its threads, chat, feed or site, read from the cache then the node.
+        A council opens as a council, unless you asked for its articles (Show raw, #122)."""
+        if self.is_council(gid) and getattr(self, "_raw_council", None) != gid:
+            self.open_council(gid)
+            return
+        if gid != getattr(self, "_raw_council", None):
+            self._raw_council = None
         if gid != self.current_group:
             self._show_all = None                       # Show all ends when you leave (0051 3)
         self.current_group = gid
