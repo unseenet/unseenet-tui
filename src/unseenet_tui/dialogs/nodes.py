@@ -84,6 +84,7 @@ class NodesDialog(Dialog):
             with Horizontal(classes="buttons"):
                 yield Button("OK", id="cancel")
                 yield Button("Add", id="add")
+                yield Button("Announced ...", id="announced")
                 yield Button("Remove", id="remove")
                 yield Button("Make default", id="default")
                 yield Button("Details", variant="primary", id="info")
@@ -122,6 +123,10 @@ class NodesDialog(Dialog):
     @on(Button.Pressed, "#add")
     def _add(self) -> None:
         self.dismiss(("add", None))
+
+    @on(Button.Pressed, "#announced")
+    def _announced(self) -> None:
+        self.dismiss(("announced", None))
 
     @on(Button.Pressed, "#remove")
     @on(Button.Pressed, "#default")
@@ -220,3 +225,76 @@ class NodeInfoDialog(Dialog):
     @on(Button.Pressed, "#ok")
     def _ok(self) -> None:
         self.dismiss(True)
+
+
+class AnnouncedDialog(Dialog):
+    """The nodes that announced themselves (UN-RFC 0055 section 5, unseenet#863), each in
+    its own words. Dismissed with ``("check", key)``, ``("add", address)``, ``("refresh",
+    None)`` or None. Only a checked node can be added."""
+
+    def __init__(self, nodes: list[dict]):
+        super().__init__()
+        self.nodes = nodes
+
+    def compose(self) -> ComposeResult:
+        """The list, what the highlighted one says of itself, and Check, Add, Look again."""
+        with Vertical(classes="dialog list"):
+            yield Label("Nodes that announced themselves", classes="title")
+            yield Label("Nodes say themselves who they are and what they carry. Their names are "
+                        "their own claim: check one before you use it.", classes="hint")
+            yield DataTable(id="announced-table", cursor_type="row", zebra_stripes=True)
+            yield Static("", id="announced-details", classes="details", markup=False)
+            with Horizontal(classes="buttons"):
+                yield Button("Close", id="cancel")
+                yield Button("Look again", id="refresh")
+                yield Button("Check", id="check")
+                yield Button("Add", variant="primary", id="add")
+
+    def on_mount(self) -> None:
+        """Fill the table."""
+        table = self.query_one("#announced-table", DataTable)
+        table.add_columns("Its own name", "Address", "")
+        for n in self.nodes:
+            a = n["address"]
+            short = a if len(a) <= 34 else a[:16] + "…" + a[-14:]
+            state = ("yours" if n.get("yours") else "checked" if n["checked"] is True
+                     else "wrong key" if n["checked"] is False else "not checked")
+            table.add_row(Text(n.get("name") or "?"), Text(short), state, key=n["key"])
+        if not self.nodes:
+            self.query_one("#announced-details", Static).update("None known yet. Look again to read the announcements.")
+        table.focus()
+
+    def _node(self) -> dict | None:
+        table = self.query_one("#announced-table", DataTable)
+        if not table.row_count:
+            return None
+        key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+        return next((n for n in self.nodes if n["key"] == key), None)
+
+    @on(DataTable.RowHighlighted, "#announced-table")
+    def _highlighted(self, event: DataTable.RowHighlighted) -> None:
+        n = self._node()
+        if n:
+            self.query_one("#announced-details", Static).update("\n".join(
+                [n.get("name") or "", n["address"], n.get("carries_text", ""), n.get("checked_text", "")]))
+
+    @on(Button.Pressed, "#refresh")
+    def _refresh(self) -> None:
+        self.dismiss(("refresh", None))
+
+    @on(Button.Pressed, "#check")
+    def _check(self) -> None:
+        n = self._node()
+        if n:
+            self.dismiss(("check", n["key"]))
+
+    @on(Button.Pressed, "#add")
+    def _add_it(self) -> None:
+        n = self._node()
+        if not n:
+            return
+        if n["checked"] is not True:
+            self.app.notify("Check it first: only a node that has the key it announced can be added.",
+                            severity="warning")
+            return
+        self.dismiss(("add", n["address"]))

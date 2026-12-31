@@ -396,6 +396,10 @@ class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMix
             self.ripen_on()
         elif isinstance(event, ev.Ripening) and event.level is not None:
             self._update_subtitle()
+        elif getattr(event, "name", "") == "default-node-changed":   # said plainly (unseenet#863)
+            self.notify(getattr(event, "text", "") or "Unseenet uses another node now.",
+                        severity="warning", timeout=10)
+            self._update_subtitle()
         elif isinstance(event, ev.Refreshed) or (isinstance(event, ev.GroupUpdated) and event.new):
             if isinstance(event, ev.Refreshed):                  # the network reached, or not
                 self._connected = not event.error

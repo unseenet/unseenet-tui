@@ -298,6 +298,9 @@ class IdentityMixin:
             if not result:
                 return
             action, address = result
+            if action == "announced":
+                await self._announced_nodes()
+                continue
             if action == "add":
                 value = await self.push_screen_wait(AddNodeDialog(s.known_nodes(), s.nodes))
                 if value:
@@ -339,6 +342,38 @@ class IdentityMixin:
             return
         self.compose_private(info["contact"], f"Message to the operator of {info.get('name', 'this node')}",
                              owner_key=operator)
+
+    async def _announced_nodes(self) -> None:
+        """The nodes that announced themselves: check one, add a checked one, look again
+        (UN-RFC 0055 section 5, unseenet#863)."""
+        from .dialogs.nodes import AnnouncedDialog
+        s = self.session
+        while True:
+            nodes = s.announced_nodes() if hasattr(s, "announced_nodes") else []
+            got = await self.push_screen_wait(AnnouncedDialog(nodes))
+            if not got:
+                return
+            what, arg = got
+            try:
+                if what == "refresh":
+                    self.set_status("Reading the announcements ...")
+                    await s.refresh_announced_nodes()
+                elif what == "check":
+                    self.set_status("Asking the node over Tor ...")
+                    ok = await s.check_announced(arg)
+                    self.notify("Checked: it has the key it announced." if ok else
+                                "Not the node it says, or it does not answer: do not use it.",
+                                severity="information" if ok else "warning")
+                elif what == "add":
+                    s.add_node(arg)
+                    self.notify(f"Added {s.node_label(arg)} - its groups are now in the group list (g)")
+                    self._start_watches()
+                    self._update_subtitle()
+                    self.refresh_groups()
+            except (SessionError, OSError, ConnectionError, NNTPError, ValueError) as exc:
+                self.notify(str(exc) or "That did not work.", severity="error")
+            finally:
+                self.set_status("")
 
     async def _accept_portals(self, gid: str) -> bool:
         """Before the first post in a group with portals: say where it will also appear

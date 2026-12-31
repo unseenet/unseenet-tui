@@ -279,6 +279,12 @@ class GroupInfoDialog(Dialog):
                  f"Version:   {d.get('serial', 1)}"]
         if self.node:
             lines.append(f"Read from: {self.node}")
+        session = getattr(self.app, "session", None)    # announced nodes (UN-RFC 0055 7, unseenet#863)
+        if session is not None and hasattr(session, "carrying_nodes"):
+            cov = session.carrying_nodes(self.gid)
+            text = cov.get("text") or (f"Carried by {cov['nodes']} announced nodes ({cov['checked']} checked)."
+                                       if cov.get("nodes") else "No announced node says it carries this group.")
+            lines.append(f"Carried:   {text}")
         label = getattr(self.app.session, "identity_label", None)
         for role, title in (("moderators", "Moderators:"), ("posters", "Posters:  ")):
             if d.get(role):
