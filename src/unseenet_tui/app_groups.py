@@ -375,6 +375,25 @@ class GroupsMixin:
             return
         self.notify(f"Your {kind} takes pictures now", timeout=5)
 
+    def _say_not_carried(self, gid: str) -> None:
+        """A group none of your nodes carries: said once, with how many announced nodes
+        carry it (UN-RFC 0055 section 7, unseenet#863)."""
+        s = self.session
+        said = self.__dict__.setdefault("_not_carried_said", set())
+        if gid in said or not hasattr(s, "carrying_nodes") or gid not in s.data.get("subscribed", ()):
+            return
+        try:
+            listed = s.group_info(gid).listed
+        except Exception:  # noqa: BLE001  - a pseudo group, or not known yet
+            return
+        if listed is not False:
+            return
+        said.add(gid)
+        cov = s.carrying_nodes(gid)
+        self.notify("None of your nodes carries this group. " + (cov.get("text") or "")
+                    + (" Add one of them under Your nodes (o)." if cov.get("nodes") else ""),
+                    severity="warning", timeout=12)
+
     @work(exclusive=True, group="fetch", exit_on_error=False)
     async def select_group(self, gid: str) -> None:
         """Show a group: its threads, chat, feed or site, read from the cache then the node.
@@ -384,6 +403,7 @@ class GroupsMixin:
             return
         if gid != getattr(self, "_raw_council", None):
             self._raw_council = None
+        self._say_not_carried(gid)
         if gid != self.current_group:
             self._show_all = None                       # Show all ends when you leave (0051 3)
         self.current_group = gid

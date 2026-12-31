@@ -8,6 +8,14 @@ All notable changes to unseenet-tui are listed here. The format follows
 
 ### Added
 
+- **Announced nodes and a group's coverage** (unseenet/unseenet#863, UN-RFC 0055). *Your nodes*
+  (o) has *Announced ...*: the nodes that announced themselves, each with its own name, what
+  it says it carries and whether it was checked; *Check* asks it, and only a checked node
+  can be added. A node's details say what it carries in its own words, a group's info how
+  many announced nodes carry it, and a group none of your nodes carries says so once when
+  you open it. When the core moves you to another node, the client says which one, by
+  name. The sentences are the core's (unseenet 0.8).
+
 - **Councils, in people's words** (#122, unseenet/unseenet#928). *Councils* at the end of the
   group list (C, or the command palette) shows the councils that keep the network's names and
   lists, with the open hearings counted, now that their own groups have left the group

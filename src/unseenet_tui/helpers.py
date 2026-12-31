@@ -175,6 +175,10 @@ def node_details(address: str, info: dict | None, known=None, groups: int = 0,
                      f"bits, logs {p.get('logging', '?')}")
         if p.get("excludes"):
             lines.append(f"Leaves out: {p['excludes']}")
+    if info is not None and "carried" in i:              # its own word (UN-RFC 0055 3.1, unseenet#863)
+        from unseenet.core import carrying as _ca
+        if hasattr(_ca, "carries_text"):
+            lines.append(f"Carries:  {_ca.carries_text(i.get('carried'))}")
     lines.append(f"Groups:   {groups} of yours are read from here"
                  + ("   ·   in the project's node list" if known else ""))
     return "\n".join(lines)
