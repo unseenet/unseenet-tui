@@ -563,6 +563,9 @@ class PagesMixin:
             g = next(x for x in groups if x.group_id == gid)
         if isinstance(self.screen, ReadScreen):
             self.pop_screen()
+        if self.is_council(g.group_id):                 # read, not followed (#122)
+            self.open_council(g.group_id)
+            return
         if g.subscribed:
             self.current_group = g.group_id
             self.select_group(g.group_id)

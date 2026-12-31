@@ -6,6 +6,20 @@ All notable changes to unseenet-tui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Councils, in people's words** (#122, unseenet/unseenet#928). *Councils* at the end of the
+  group list (C, or the command palette) shows the councils that keep the network's names and
+  lists, with the open hearings counted, now that their own groups have left the group
+  list. A council shows what it keeps, who is in it, what is being decided - with how many
+  objections would extend or stop it, and who objected and why - what was decided and what
+  happened, what the members measured and who wants to join. Anybody may object, after being
+  told it is public; a key not ripened enough is told why. Members sponsor shadows, step
+  down and sign a draft they were given (*Sign a council draft*, shown in plain words
+  first); the founder asks to admit a key. *Show raw* opens the articles themselves, and a
+  !group reference to a council opens it. Every sentence is the core's (unseenet 0.8), the
+  same as the graphical client's.
+
 ## [0.5.0] - 2026-11-02
 
 Public name claims, on core 0.7. Needs unseenet 0.7 (`unseenet>=0.7,<0.8`): update the nodes first.

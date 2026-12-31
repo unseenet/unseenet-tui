@@ -58,7 +58,7 @@ from unseenet.client.runtime import ClientRuntime
 from unseenet.client import events as ev
 
 # moved out by area (#20); re-exported here, so imports from app keep working
-from .helpers import REFRESH_SECONDS, REPO_URL, DOCS_URL, ACROSS, FEED_MARK, START_FEED, START_SITE, CHATS, CHATS_SHOWN, CONTACTS, FOLDED, FEED_SHOWN, COMMENT_PAGE, OLDER, SHOWN_FIRST, newest_rows, CLIP_LINES, SITE_MARK, REPLY_MARK, MENTION_MARK, for_you_marks, for_you_news, sess_default_pow, group_name_problem, GROUP_KINDS, known_node_details, node_details, ICONS, _ONION, PIN_MARK, ICON_LEGEND, ORIGIN_MARK, NETWORK_NAMES, network_name, origin_text, edited_when, group_icons, is_personal_inbox, by_hierarchy, CSS  # noqa: F401
+from .helpers import REFRESH_SECONDS, REPO_URL, DOCS_URL, ACROSS, FEED_MARK, START_FEED, START_SITE, CHATS, CHATS_SHOWN, CONTACTS, COUNCILS, FOLDED, FEED_SHOWN, COMMENT_PAGE, OLDER, SHOWN_FIRST, newest_rows, CLIP_LINES, SITE_MARK, REPLY_MARK, MENTION_MARK, for_you_marks, for_you_news, sess_default_pow, group_name_problem, GROUP_KINDS, known_node_details, node_details, ICONS, _ONION, PIN_MARK, ICON_LEGEND, ORIGIN_MARK, NETWORK_NAMES, network_name, origin_text, edited_when, group_icons, is_personal_inbox, by_hierarchy, CSS  # noqa: F401
 from .dialogs.base import Dialog, InputDialog, InfoDialog, ConfirmDialog, KeyListDialog  # noqa: F401
 from .dialogs.setup import UnlockDialog, ChangePassphraseDialog, OTHER_NODE, SetupDialog, BridgesDialog  # noqa: F401
 from .dialogs.compose import ComposeDialog, PageDialog, PreviewDialog, SignatureDialog, PinDialog, ReactDialog, reactions_text  # noqa: F401
@@ -87,11 +87,12 @@ from .app_pins import PinsMixin  # noqa: E402 - the app's parts by area (#20)
 from .app_rules import RulesMixin  # noqa: E402 - your own rules (UN-RFC 0051)
 from .app_reports import ReportsMixin, reported_text, HIDDEN_MARK  # noqa: E402,F401 - spam reports (0045)
 from .app_teams import TeamsMixin  # noqa: E402 - team inboxes (UN-RFC 0047)
+from .app_councils import CouncilsMixin  # noqa: E402 - councils (UN-RFC 0054, 0061, #122)
 from .app_tags import TagsMixin  # noqa: E402 - tags and content labels (UN-RFC 0052, 0053)
 from .app_shares import SharesMixin  # noqa: E402 - sharing (UN-RFC 0060)
 
 
-class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMixin, IdentityMixin, PagesMixin, PushMixin, NamesMixin, PinsMixin, RulesMixin, ReportsMixin, TeamsMixin, TagsMixin, SharesMixin, App):
+class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMixin, IdentityMixin, PagesMixin, PushMixin, NamesMixin, PinsMixin, RulesMixin, ReportsMixin, TeamsMixin, CouncilsMixin, TagsMixin, SharesMixin, App):
     TITLE = "unseenet"
     CSS = CSS + console_css()
 
@@ -116,6 +117,7 @@ class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMix
         Binding("j", "join", "Join", show=False),
         Binding("m", "message", "Message"),
         Binding("c", "contacts", "Contacts", show=False),
+        Binding("C", "councils", "Councils", show=False),         # UN-RFC 0054, 0061 (#122)
         Binding("o", "node_info", "Nodes", show=False),
         Binding("k", "show_key", "Your key", show=False),
         Binding("at", "names", "Names", show=False),
@@ -401,6 +403,8 @@ class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMix
                 if getattr(self, "_slow", ()) and not slow:     # its groups into the list
                     self.refresh_groups()
                 self._slow = slow
+                self.run_worker(self.load_councils(), group="councils", exclusive=True,
+                                exit_on_error=False)             # at most every 10 min (#122)
             self._notify_soon()                                  # #4: anything for you?
 
     # --- notifications (#4): what is new comes from the core, telling is ours ---
@@ -537,6 +541,8 @@ class UnseenetApp(GroupsMixin, ChatMixin, ActionsMixin, FeedsMixin, AddressesMix
             self.action_chats()
         elif event.node.data == CONTACTS:               # your contacts (#73)
             self.action_contacts()
+        elif event.node.data == COUNCILS:               # the councils (#122)
+            self.action_councils()
         elif isinstance(event.node.data, str):
             self.select_group(event.node.data)
             self._offer_pictures(event.node.data)

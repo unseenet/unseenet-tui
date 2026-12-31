@@ -72,7 +72,7 @@ from .screens import ChatBox, attachments_text, save_name, ReadScreen, AboutDial
 # offline - your rules, nodes, contacts, settings, writing (posts wait in the queue) -
 # is not here.
 NEEDS_NETWORK = frozenset({
-    "Update Unseenet", "Follow", "Start your feed", "Start your site", "Publish a folder as this site",
+    "Update Unseenet", "Councils", "Sign a council draft", "Follow", "Start your feed", "Start your site", "Publish a folder as this site",
     "Share your profile", "Take back your shared profile", "Open address", "Browse groups",
     "Create group", "Invite to closed group", "Join group or open an address", "Profile of this author (u)",
     "Your profile", "Names", "Copy to another device", "Get identity from another device", "Edit group",
@@ -147,6 +147,10 @@ class PushMixin:
             ("Reply", "Reply to the selected post  [r]", self.action_reply),
             ("Write a private post", "A private post with a subject, to a contact by name or "
              "to anyone by their key  [m]", self.action_message),
+            ("Councils", "The councils that keep the network's names and lists: what they are "
+             "deciding, what happened, who wants to join; object in public  [C]", self.action_councils),
+            ("Sign a council draft", "For members: a council draft file you were given, shown in "
+             "plain words before your copy is posted", self.action_sign_draft),
             ("Contacts", "Your address book: chat, write a private post, rename, remove  [c]",
              self.action_contacts),
             ("Your state",
